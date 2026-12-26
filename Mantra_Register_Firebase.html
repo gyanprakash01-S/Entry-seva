@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mantra Register</title>
+<meta name="claude:search" content="A personal entry register for recording names, mobile numbers, addresses and mantra type. It shows live totals for First, Second, Third, Jagat, Male, Female and Child, with Excel export, in a liquid glass style.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e8eefc;--ink:#14183a;--mute:#4c5378;--glass:rgba(255,255,255,.42);--edge:rgba(255,255,255,.85);--field:rgba(255,255,255,.6);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1030;--ink:#f1f3ff;--mute:#b5bbe4;--glass:rgba(255,255,255,.09);--edge:rgba(255,255,255,.28);--field:rgba(10,12,40,.45);color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0d1030;--ink:#f1f3ff;--mute:#b5bbe4;--glass:rgba(255,255,255,.09);--edge:rgba(255,255,255,.28);--field:rgba(10,12,40,.45);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;min-height:100vh}
+.blob{position:fixed;width:60vmax;height:60vmax;border-radius:50%;filter:blur(60px);opacity:.6;z-index:-1;animation:drift 16s ease-in-out infinite alternate}
+.b1{background:#7c5cff;top:-20vmax;left:-20vmax}.b2{background:#00c2d1;bottom:-25vmax;right:-20vmax;animation-delay:-6s}.b3{background:#ff6fb0;top:30%;left:40%;width:35vmax;height:35vmax;animation-delay:-11s}
+@keyframes drift{to{transform:translate(12vmax,8vmax) scale(1.2)}}
+main{max-width:720px;margin:auto;padding:20px 16px}
+h1{font-size:1.7rem;margin:4px 0 16px}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:26px;backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);box-shadow:inset 1px 1px 12px var(--edge),0 12px 30px rgba(20,20,80,.18)}
+.total{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;position:relative;overflow:hidden}
+.total b{font-size:3rem}
+.total::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.35) 50%,transparent 60%);transform:translateX(-100%);animation:shine 6s infinite}
+@keyframes shine{40%,100%{transform:translateX(100%)}}
+.counts{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:12px 0}
+.count{padding:14px;text-align:left;color:var(--ink);font:inherit;cursor:pointer;transition:transform .35s cubic-bezier(.3,1.8,.5,1);border-bottom:4px solid var(--c)}
+.count b{display:block;font-size:2rem}
+.count:active{transform:scale(.93)}.count[aria-pressed=true]{background:color-mix(in srgb,var(--c) 40%,transparent)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.pop{animation:pop .5s}@keyframes pop{50%{transform:scale(1.25)}}
+b.pop{display:inline-block}.counts b.pop{display:block;transform-origin:left}
+form,.list{padding:18px;margin-top:14px}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:14px;padding:12px;margin:4px 0 12px}
+:focus-visible{outline:3px solid #7c5cff;outline-offset:2px}
+.btn{font:inherit;font-weight:600;border:0;border-radius:99px;padding:12px 20px;cursor:pointer;background:linear-gradient(135deg,#6a4cff,#0090b8);color:#fff;transition:transform .3s cubic-bezier(.3,1.8,.5,1)}
+.btn:active{transform:scale(.94)}.btn:disabled{opacity:.5}
+.small{background:var(--field);color:var(--ink);padding:6px 14px;font-size:.85rem}
+.row{padding:12px 0;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.row.new{animation:in .6s cubic-bezier(.3,1.5,.5,1)}@keyframes in{from{opacity:0;transform:translateY(-14px) scale(.96)}}
+.tag{font-size:.8rem;padding:2px 10px;border-radius:99px;border:2px solid var(--c);margin-left:6px;white-space:nowrap}
+.mute{color:var(--mute);font-size:.9rem}
+#msg{min-height:1.4em;margin:8px 0 0}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+#login{margin-left:16px;margin-right:16px} [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<section id="login" class="glass" style="max-width:520px;margin:12vh auto 24px;padding:28px 20px;text-align:center">
+<h1>Mantra Register</h1>
+<p class="mute">Sign in with your Google account to securely sync entries across your phones.</p>
+<button class="btn" id="googleLogin" type="button">Sign in with Google</button>
+<p class="mute" id="loginMsg" role="status"></p>
+</section>
+<main id="app" hidden>
+<h1>Mantra Register</h1>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px">
+<span class="mute" id="account"></span>
+<button class="btn small" id="logout" type="button">Sign out</button>
+</div>
+<div class="glass total"><span>Total entries</span><b id="all">0</b></div>
+<div class="counts" id="counts"></div>
+<div class="counts g3" id="genders"></div>
+<form class="glass" id="form">
+<label>Name<input id="name" required maxlength="80"></label>
+<label>Mobile number<input id="mobile" type="tel" required pattern="\+?[0-9 ]{10,15}" title="10 to 15 digits"></label>
+<label>Address<textarea id="address" rows="2" maxlength="300"></textarea></label>
+<label>Gender<select id="gender" required><option value="">Choose</option><option>Male</option><option>Female</option><option>Child</option></select></label>
+<label>Mantra type<select id="type"></select></label>
+<button class="btn" id="save" disabled>Save entry</button>
+<button class="btn small" type="button" id="cancel" hidden>Cancel edit</button>
+<p class="mute" id="msg" role="status">Loading your entries…</p>
+</form>
+<button class="btn" id="xl" type="button" style="width:100%;margin-top:14px">Export to Excel</button>
+<p class="mute" id="xmsg" role="status"></p>
+<section class="glass list">
+<input id="q" type="search" placeholder="Search name, mobile or address" aria-label="Search entries">
+<div id="list"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getDatabase, ref, onValue, set, remove } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAIw2I8HExJOJVIWXpwdiCr0F_aEwmssJI",
+  authDomain: "bisalpur-entry-seva-4f7f7.firebaseapp.com",
+  databaseURL: "https://bisalpur-entry-seva-4f7f7-default-rtdb.firebaseio.com",
+  projectId: "bisalpur-entry-seva-4f7f7",
+  storageBucket: "bisalpur-entry-seva-4f7f7.firebasestorage.app",
+  messagingSenderId: "288629548591",
+  appId: "1:288629548591:web:d76c0add962b20da8dc8da",
+  measurementId: "G-80F8PPV7BJ"
+};
+
+const appFirebase = initializeApp(firebaseConfig);
+const auth = getAuth(appFirebase);
+const db = getDatabase(appFirebase);
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: "select_account" });
+
+const G=["Male","Female","Child"];
+let gf=null;
+const T=["First Mantra","Second Mantra","Third Mantra","Jagat"],C=["#8b6cff","#00b4c8","#ff5fa2","#f0a020"],$=id=>document.getElementById(id);
+let data=[],filter=null,editing=null,fresh=null,ready=false,currentUser=null,entriesRef=null,unsubscribeEntries=null;
+
+T.forEach((t,i)=>{
+  $("type").add(new Option(t,i));
+  const b=document.createElement("button");
+  b.className="glass count";b.style.setProperty("--c",C[i]);b.setAttribute("aria-pressed","false");
+  b.innerHTML=t+"<b>0</b>";
+  b.onclick=()=>{filter=filter===i?null:i;[...$("counts").children].forEach((x,j)=>x.setAttribute("aria-pressed",j===filter));draw()};
+  $("counts").append(b);
+});
+G.forEach((g,i)=>{
+  const b=document.createElement("button");b.className="glass count";b.style.setProperty("--c",["#3d8bff","#ff5fa2","#2fbf71"][i]);b.setAttribute("aria-pressed","false");b.innerHTML=g+"<b>0</b>";
+  b.onclick=()=>{gf=gf===g?null:g;[...$("genders").children].forEach((x,j)=>x.setAttribute("aria-pressed",G[j]===gf));draw()};
+});
+const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+function num(e,n){if(e.textContent!=n){e.textContent=n;e.classList.remove("pop");void e.offsetWidth;e.classList.add("pop")}}
+function draw(){
+  num($("all"),data.length);
+  T.forEach((t,i)=>num($("counts").children[i].querySelector("b"),data.filter(d=>Number(d.type)===i).length));
+  G.forEach((g,i)=>num($("genders").children[i].querySelector("b"),data.filter(d=>d.gender===g).length));
+  const q=$("q").value.toLowerCase();
+  const rows=data.filter(d=>(filter===null||Number(d.type)===filter)&&(!gf||d.gender===gf)&&(d.name+" "+d.mobile+" "+(d.address||"")).toLowerCase().includes(q)).sort((a,b)=>Number(b.at)-Number(a.at));
+  $("list").replaceChildren(...rows.map(d=>{
+    const r=el("div","","row"+(d.id===fresh?" new":"")),h=el("strong",d.name),tag=el("span",T[Number(d.type)]||"Unknown","tag");
+    tag.style.setProperty("--c",C[Number(d.type)]||"#777");
+    const ed=el("button","Edit","btn small"),del=el("button","Delete","btn small");
+    ed.onclick=()=>{editing=d;["name","mobile","address","type","gender"].forEach(k=>$(k).value=d[k]??"");$("save").textContent="Save changes";$("cancel").hidden=false;$("form").scrollIntoView({behavior:"smooth"})};
+    del.onclick=async()=>{
+      if(del.textContent==="Delete"){del.textContent="Tap again to delete";return}
+      try{await remove(ref(db,`users/${currentUser.uid}/entries/${d.id}`));if(editing&&editing.id===d.id)reset()}
+      catch(e){$("msg").textContent="Could not delete. Check your connection and database rules."}
+    };
+    r.append(h,tag,el("div",d.mobile+", "+(d.gender||"Gender not set")),el("div",d.address||"","mute"),ed," ",del);return r;
+  }));
+  if(!rows.length)$("list").append(el("p",ready?(data.length?"No matching entries.":"No entries yet. Add the first one above."):"Loading…","mute"));
+  fresh=null;
+}
+function reset(){editing=null;$("form").reset();$("save").textContent="Save entry";$("cancel").hidden=true}
+$("cancel").onclick=reset;$("q").oninput=draw;
+$("form").onsubmit=async e=>{
+  e.preventDefault();
+  if(!currentUser)return;
+  const d={name:$("name").value.trim(),mobile:$("mobile").value.trim(),address:$("address").value.trim(),type:+$("type").value,gender:$("gender").value,at:editing?Number(editing.at):Date.now()};
+  if(!d.name)return;
+  const id=editing?editing.id:"e"+Date.now()+Math.random().toString(36).slice(2,6);
+  $("save").disabled=true;
+  try{
+    await set(ref(db,`users/${currentUser.uid}/entries/${id}`),d);
+    fresh=id;reset();$("msg").textContent="Entry saved and synced."; 
+  }catch(err){$("msg").textContent="Not saved. Check internet and Realtime Database rules."}
+  $("save").disabled=false;
+};
+let dl=null;
+$("xl").onclick=async()=>{
+  const say=t=>$("xmsg").textContent=t;
+  if(!ready||!data.length)return say("Add an entry first, then export.");
+  if(!window.ExcelJS)return say("Excel export is not available. Check your internet and try again.");
+  try{
+    const wb=new ExcelJS.Workbook(),line={style:"thin",color:{argb:"FFB7B9D6"}};
+    const paint=(ws)=>ws.eachRow((row,n)=>row.eachCell({includeEmpty:true},c=>{
+      c.border={top:line,left:line,bottom:line,right:line};c.alignment={vertical:"middle",wrapText:true};
+      if(n===1){c.font={bold:true,color:{argb:"FFFFFFFF"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF5B45D6"}}}
+    }));
+    const sm=wb.addWorksheet("Summary"),ws=wb.addWorksheet("Entries",{views:[{state:"frozen",ySplit:1}]});
+    ws.columns=[["No.",7],["Name",24],["Mobile",18],["Address",40],["Gender",12],["Mantra type",18],["Date",14]].map(([header,width])=>({header,width}));
+    const list=[...data].sort((a,b)=>Number(a.at)-Number(b.at));
+    list.forEach((d,i)=>{const t=new Date(Number(d.at));ws.addRow([i+1,d.name,d.mobile,d.address,d.gender||"",T[Number(d.type)]||"",new Date(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))])});
+    ws.getColumn(3).numFmt="@";ws.getColumn(7).numFmt="dd-mmm-yyyy";ws.autoFilter="A1:G"+(list.length+1);
+    for(let n=2;n<=list.length+200;n++){
+      ws.getCell("E"+n).dataValidation={type:"list",allowBlank:true,formulae:['"'+G+'"']};
+      ws.getCell("F"+n).dataValidation={type:"list",allowBlank:true,formulae:['"'+T+'"']};
+    }
+    paint(ws);
+    sm.columns=[18,12,12,12,12].map(width=>({width}));
+    sm.addRow(["Mantra type",...G,"Total"]);
+    const E="Entries!$E$2:$E$5000",F="Entries!$F$2:$F$5000";
+    T.forEach((t,i)=>{const n=i+2,m=list.filter(d=>Number(d.type)===i);
+      sm.addRow([t,...G.map((g,j)=>({formula:`COUNTIFS(${F},$A${n},${E},${"BCD"[j]}$1)`,result:m.filter(d=>d.gender===g).length})),{formula:`COUNTIF(${F},$A${n})`,result:m.length}])});
+    sm.addRow(["Total",...["B","C","D","E"].map((c,j)=>({formula:`SUM(${c}2:${c}5)`,result:j<3?list.filter(d=>d.gender===G[j]).length:list.length}))]);
+    paint(sm);sm.getRow(6).font={bold:true};
+    const blob=new Blob([await wb.xlsx.writeBuffer()],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="mantra-register.xlsx";a.click();URL.revokeObjectURL(a.href);
+    say("Excel file saved.");
+  }catch(e){say("Export did not finish. Please try again.")}
+};
+function showApp(user){
+  currentUser=user;
+  $("login").hidden=!user;
+  $("app").hidden=!user;
+  if(!user){$("account").textContent="";data=[];ready=false;draw();return}
+  $("account").textContent=user.email||"Signed in";
+  $("msg").textContent="Loading your synced entries…";
+  entriesRef=ref(db,`users/${user.uid}/entries`);
+  if(unsubscribeEntries)unsubscribeEntries();
+  unsubscribeEntries=onValue(entriesRef,snap=>{
+    const obj=snap.val()||{};
+    data=Object.entries(obj).map(([id,d])=>({...d,id}));
+    ready=true;$("save").disabled=false;$("msg").textContent="Signed in. Entries sync across your phones.";draw();
+    // One-time local migration: only migrate if this Google account's cloud folder is empty.
+    const migratedKey=`mantra_migrated_${user.uid}`;
+    if(!snap.exists()&&!localStorage.getItem(migratedKey)){
+      try{
+        const old=JSON.parse(localStorage.getItem("mantra")||"[]");
+        if(old.length){
+          const batch={};
+          old.forEach(d=>{const id=d.id||("old"+Date.now()+Math.random().toString(36).slice(2,7));batch[id]={name:d.name||"",mobile:d.mobile||"",address:d.address||"",type:Number(d.type)||0,gender:d.gender||"",at:Number(d.at)||Date.now()}});
+          set(entriesRef,batch).then(()=>localStorage.setItem(migratedKey,"yes")).catch(()=>{$("msg").textContent="Cloud sync failed; your original local data remains on this phone."});
+        }else localStorage.setItem(migratedKey,"yes");
+      }catch(e){$("msg").textContent="Could not read old local entries. They remain on this phone."}
+    }
+  },err=>{$("msg").textContent="Could not load cloud data. Check Realtime Database rules and internet.";});
+}
+$("googleLogin").onclick=async()=>{
+  $("googleLogin").disabled=true;$("loginMsg").textContent="Opening Google sign-in…";
+  try{await signInWithRedirect(auth,provider)}
+  catch(e){$("loginMsg").textContent="Sign-in failed: "+e.code;$("googleLogin").disabled=false}
+};
+$("logout").onclick=async()=>{try{await signOut(auth)}catch(e){$("msg").textContent="Could not sign out."}};
+try{await getRedirectResult(auth)}catch(e){$("loginMsg").textContent="Google sign-in error: "+e.code}
+onAuthStateChanged(auth,user=>{showApp(user);$("googleLogin").disabled=false});
+</script>
+</body>
+</html>
